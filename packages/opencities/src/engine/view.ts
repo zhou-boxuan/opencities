@@ -1,3 +1,4 @@
+import { spotAt } from "./spot.ts";
 import { meaning } from "./gesture.ts";
 import { sunFlare } from "./flare.ts";
 import { carVertex } from "./shaders.ts";
@@ -812,6 +813,16 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     out.toBlob(done, "image/jpeg", 0.92);
   };
   const flare = sunFlare(renderer, city.pictures.uniforms);
+  /** Someone wants to know what is at a spot on the screen. The next picture answers. */
+  let asked: { x: number; y: number; done: (spot: THREE.Vector3 | null) => void } | null = null;
+  /** A marker on something that someone reports. It shows through walls, so whoever looks for it finds it. */
+  let mark: { at: THREE.Vector3; node: HTMLElement } | null = null;
+  const placeMark = () => {
+    if (!mark) return;
+    const p = mark.at.clone().project(camera), ahead = p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1;
+    mark.node.style.visibility = ahead ? "visible" : "hidden";
+    if (ahead) mark.node.style.transform = `translate(${((p.x + 1) / 2) * width}px, ${((1 - p.y) / 2) * height}px)`;
+  };
   const draw = (now: number) => {
     frame = 0;
     // Render once to start streaming, then skip hidden intermediate renders.
@@ -885,6 +896,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     if (!revealed && coming?.covered()) reveal();
     if(releaseDraw){setTimeout(releaseDraw,0);releaseDraw=undefined}
     if (shot && revealed) { const done = shot; shot = null; keep(done); }
+    if (asked && revealed) { const { x, y, done } = asked; asked = null; done(spotAt(renderer, city.scene, camera, x, y, width, height)); }
+    placeMark();
     if (revealed && !askedForSurfaces) {
       askedForSurfaces = true;
       void city.surfaces.load(base, wake);
@@ -1195,6 +1208,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     disposed = true;
     clearTimeout(deadline);
     shot?.(null); shot = null;
+    asked?.done(null); asked = null;
     entering++;
     cancelLanding();
     buildingStream?.dispose();
@@ -1565,6 +1579,27 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         creatingVehicle = loadingVehicle = false;
         if (rendererClosing) disposeRenderer();
       }
+    },
+    /** What is at a spot on the screen, from -1 to 1 each way: where it is on Earth, its height above the sea, and its map id if it is a building. Null for the sky. */
+    async spot(x: number, y: number): Promise<{ at: [lat: number, lon: number]; y: number; id: string | null; name: string | null } | null> {
+      if (inside || worn || resting || !visible || gone()) return null;
+      const spot = await new Promise<THREE.Vector3 | null>((done) => { asked?.done(null); asked = { x, y, done }; wake(); });
+      if (!spot || gone()) return null;
+      // A tree or a lamp in front of a building isn't the building.
+      const id = under(x, y), on = id && [...solids(), ...(streaming ? mapWalls() : walls())].some((s) => s.id === id && s.box.distanceToPoint(spot) < 1.5) ? id : null;
+      return { at: [place.center[0] - spot.z / 111320, place.center[1] + spot.x / (111320 * Math.cos((place.center[0] * Math.PI) / 180))], y: spot.y + zeroOf(data.hills, place), id: on, name: (on && facts[on]?.name) || null };
+    },
+    /** Puts a marker on a spot, at a height above the sea, or takes it away. */
+    mark(spot: { at: [lat: number, lon: number]; y: number } | null) {
+      mark?.node.remove(); mark = null;
+      if (!spot || gone()) return;
+      const [e, n] = flat(spot.at), node = document.createElement("div");
+      node.setAttribute("aria-hidden", "true");
+      Object.assign(node.style, { position: "absolute", left: "0", top: "0", zIndex: "5", pointerEvents: "none", visibility: "hidden" });
+      node.innerHTML = '<svg width="40" height="58" viewBox="0 0 40 58" style="position:absolute;left:-20px;top:-50px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6))"><ellipse cx="20" cy="50" rx="9" ry="4" fill="none" stroke="#f3c56b" stroke-width="3"/><path d="M20 49C20 37 5 31 5 18a15 15 0 0 1 30 0c0 13-15 19-15 31Z" fill="#d93a2b" stroke="#fff" stroke-width="2.500"/><path d="M20 10v10M20 25.500v.01" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>';
+      box.append(node);
+      mark = { at: new THREE.Vector3(e / 2, spot.y - zeroOf(data.hills, place), -n / 2), node };
+      wake();
     },
     /** The next picture of the city as a JPEG, with the credit on it, or null when there is none to take. */
     snapshot(): Promise<Blob | null> {

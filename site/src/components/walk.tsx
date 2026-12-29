@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { isGear, isRide, type Landmark, type PaintName, PAINTS, type View, type Way, WAYS } from "opencities/engine";
 import { type CityView, type Options, neighborsOf, type Region, regions, type ShopCard, type Shown } from "opencities/engine";
 import { fullName, type Listed } from "@/lib/brand";
+import { markLink } from "@/lib/invite";
+import type { Report } from "@/lib/report";
 import { type Key, localeOf, unitsOf } from "@/lib/language";
 import { track } from "@/lib/analytics";
 import { type Close, goLive, type Invited, inviteLink, leaveRoom, LIVE, type Live, type Person, rememberLive, type Rides, roomNow, wantsLive } from "@/lib/live";
@@ -12,6 +14,7 @@ import { EMOJI, OUTFITS, PEOPLE } from "opencities-live/rules";
 import { closes, picked } from "@/lib/roaming";
 import type { Step } from "./guide";
 import { Hours, useOpen } from "./hours";
+import { ReportCard } from "./report";
 import { Back, useText } from "./text";
 
 const KEY = "opencities-avatar", NAME = "opencities-name-number", NAMELESS = "none", HIDDEN = "opencities-show-names", FOLDER = "/avatars", CAR = "/drive/car.bin";
@@ -26,6 +29,7 @@ const CAMERA = "M4 8h3.500L9 5.500h6L16.500 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4
 const EYE = "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z";
 const HOVER = "M6.500 6a2 2 0 0 1 4 0v8h-4ZM13.500 6a2 2 0 0 1 4 0v8h-4ZM10.500 9h3M8.500 17v3.500M15.500 17v3.500";
 const CROSS = "M6 6l12 12M18 6 6 18";
+const FLAG = "M5.500 21V4M5.500 4.500c4-2.500 8 2 13 0v9c-5 2-9-2.500-13 0";
 /** The headset on the VR button. */
 export const VR = "M4.500 7h15A1.500 1.500 0 0 1 21 8.500v7a1.500 1.500 0 0 1-1.500 1.500h-4l-2-2.500h-3L8.500 17h-4A1.500 1.500 0 0 1 3 15.500v-7A1.500 1.500 0 0 1 4.500 7ZM7 11h2.500M14.500 11H17";
 /** A small drawing of each way to get around. */
@@ -197,6 +201,21 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
     setShared({ link, copied, brief: !social, at: performance.now() });
     area.current?.focus({ preventScroll: true });
   };
+  /** Someone points at a problem: first they tap it, then they choose what to do about it. */
+  const [reporting, setReporting] = useState<"aim" | "busy" | "sky" | Omit<Report, "kind"> | null>(null);
+  const aimAt = () => { if (reporting) return stopReport(); setTray(false); setEmoji(false); setCrowd(false); setShop(null); setBig(false); setShared(null); setHelp(false); onClose(); setReporting("aim"); };
+  const stopReport = () => { setReporting(null); city.current?.mark(null); area.current?.focus({ preventScroll: true }); };
+  const pointAt = async (x: number, y: number) => {
+    const view = city.current, p = view?.pass(), here = places.find((q) => q.id === standing.current) ?? at;
+    if (!view || !p || !here) return;
+    setReporting("busy");
+    const spot = await view.spot(x, y);
+    if (!spot) { view.mark(null); return setReporting("sky"); }
+    view.mark(spot);
+    // In the place's own name, because the maintainers read it.
+    const place = fullName({ ...here, name: here.english ?? here.name, region: here.state ?? here.region });
+    setReporting({ place, link: markLink(`${location.origin}${location.pathname}`, { at: p.at, y: p.y, facing: p.yaw }, spot), spot: { at: spot.at, y: spot.y }, id: spot.id, name: spot.name });
+  };
   const say = (n: number) => { live.current?.say(n); setEmoji(false); area.current?.focus({ preventScroll: true }); };
   /** Puts the camera somewhere else. For a picture, whatever was open is closed. */
   const see = (to: View) => {
@@ -295,6 +314,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
       setView("behind"); viewNow.current = "behind"; setSaving("idle"); room.current = null; setIndoors(false);
       // The city may have opened after this did, as with an invitation or another city, and it must be the one to leave.
       if (city.current) left.current(city.current);
+      if (arrive?.mark) city.current?.mark(arrive.mark);
       setWay("walk"); setTray(false); setCar("idle");
       const watch = (w: NonNullable<Walker>) => w.watch((now) => { setDriving(now.driving); setSkiing(now.skiing); setHovering(now.hovering); setHigh(now.high); setDiving(now.diving); air.current(now.hovering || now.high); });
       watch(walker);
@@ -441,6 +461,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
     if (paused) return;
     if (viewNow.current === "orbit") return takePhoto();
     if (room.current) return inside.current.goOut();
+    if (reporting) return stopReport();
     const what = closes({ avatars: dressing !== null, invitation: shared !== null, people: crowd, emoji, rides: tray, shop: shop !== null, page: reading, map: big, full: filled });
     if (what) ({ avatars: undress, invitation: () => setShared(null), people: () => { setCrowd(false); area.current?.focus({ preventScroll: true }); }, emoji: () => setEmoji(false), rides: () => setTray(false), shop: () => setShop(null), page: onClose, map: () => setBig(false), full: onFull })[what]();
   };
@@ -471,7 +492,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
   const spotOf = (e: React.PointerEvent) => { const r = e.currentTarget.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2] as const; };
   const shopAt = (e: React.PointerEvent) => me.current?.shop(...spotOf(e)) ?? null;
   /** A shop's sign first, then the building. Anywhere else closes what was open. */
-  const tap = (e: React.PointerEvent) => { const found = shopAt(e); setShop(found); setTray(false); setEmoji(false); setCrowd(false); if (!found) city.current?.tap(...spotOf(e)); };
+  const tap = (e: React.PointerEvent) => { if (reporting) return void (reporting !== "busy" && pointAt(...spotOf(e))); const found = shopAt(e); setShop(found); setTray(false); setEmoji(false); setCrowd(false); if (!found) city.current?.tap(...spotOf(e)); };
   /** What is going on with rides, and what someone can do about it. Both people must want it, and either can end it. */
   const yes = () => live.current?.answer(true), no = () => live.current?.answer(false), off = () => live.current?.off();
   type Press = [label: string, press: () => void, main?: boolean];
@@ -571,7 +592,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
     <>
       <div ref={area} tabIndex={-1} role="application" aria-label={t("walk.keys")} className="absolute inset-0 cursor-grab touch-none outline-none active:cursor-grabbing"
         onPointerDown={(e) => { if (from.current) return; from.current = { id: e.pointerId, x: e.clientX, y: e.clientY, far: 0 }; e.currentTarget.setPointerCapture(e.pointerId); }}
-        onPointerMove={(e) => { const f = from.current; if (!f && e.pointerType === "mouse") e.currentTarget.style.cursor = shopAt(e) ? "pointer" : ""; if (f?.id !== e.pointerId) return; f.far += Math.hypot(e.clientX - f.x, e.clientY - f.y); me.current?.look(e.clientX - f.x, e.clientY - f.y); f.x = e.clientX; f.y = e.clientY; }}
+        onPointerMove={(e) => { const f = from.current; if (!f && e.pointerType === "mouse") e.currentTarget.style.cursor = reporting ? "crosshair" : shopAt(e) ? "pointer" : ""; if (f?.id !== e.pointerId) return; f.far += Math.hypot(e.clientX - f.x, e.clientY - f.y); me.current?.look(e.clientX - f.x, e.clientY - f.y); f.x = e.clientX; f.y = e.clientY; }}
         onPointerUp={(e) => { const f = from.current; if (f?.id !== e.pointerId) return; from.current = null; if (f.far < 8 && !e.button) tap(e); }} onPointerCancel={() => { from.current = null; }} />
       <div className="absolute top-3 left-3 z-10 flex gap-2 max-lg:max-w-[calc(100%-4.75rem)] max-lg:gap-1.5">
       {/* The list of cities opens over this one, also in full screen. */}
@@ -617,7 +638,10 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
       {vrSlot && createPortal(<>
         <button onClick={turnView} onMouseDown={(e) => e.preventDefault()} aria-pressed={view === "first"} aria-label={t("walk.view.first")} title={`${t("walk.view.first")} (V)`} className={`grid size-11 touch-manipulation place-items-center ${view === "first" ? "text-[#f3c56b]" : ""}`}><Icon path={EYE} /></button>
         <button onClick={takePhoto} onMouseDown={(e) => e.preventDefault()} aria-label={t("walk.view.photo")} title={`${t("walk.view.photo")} (P)`} className="grid size-11 touch-manipulation place-items-center"><Icon path={CAMERA} /></button>
+        <button onClick={aimAt} onMouseDown={(e) => e.preventDefault()} aria-pressed={reporting !== null} aria-label={t("report")} title={t("report")} className={`grid size-11 touch-manipulation place-items-center ${reporting ? "text-[#f3c56b]" : ""}`}><Icon path={FLAG} /></button>
       </>, vrSlot)}
+      {typeof reporting === "string" && <div className="absolute inset-x-3 top-17 z-40 mx-auto flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-3 rounded-lg bg-[#f3c56b] py-1 ps-4 pe-1 text-lg font-semibold text-black shadow-2xl"><p role="status">{t(reporting === "sky" ? "report.sky" : "report.tap")}</p><button onClick={stopReport} className="min-h-11 rounded-lg px-3 text-base underline hover:bg-black/10">{t("walk.close")}</button></div>}
+      {reporting && typeof reporting === "object" && <ReportCard key={reporting.link} found={reporting} onPhoto={() => void save()} onClose={stopReport} />}
       {vr !== "none" && vrSlot && createPortal(<button onClick={() => void wear()} disabled={vr === "loading"} aria-label={t(vr === "loading" ? "walk.vr.loading" : "walk.vr")} title={t("walk.vr")} className="grid size-11 place-items-center">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={vr === "loading" ? "animate-pulse" : ""} aria-hidden><path d={VR} /></svg>
       </button>, vrSlot)}

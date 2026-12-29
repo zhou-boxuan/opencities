@@ -36,6 +36,7 @@ They help you decide what to add, and help us decide what to merge. The most imp
 - Add your hometown. Every new place follows [the same rules](AGENTS.md#the-rules-for-every-new-place).
 - Build a landmark in [as much detail as you like](AGENTS.md#add-a-building-or-improve-one). People see it up close, and a simple version from far away.
 - Fix a height or a roof that looks wrong.
+- [Report a mistake on the map, or fix one](docs/fixing.md) that somebody else reported.
 - Fix a translation, or add a language, in [`site/src/i18n`](site/src/i18n).
 
 You don't have to write facts or history. [Exa finds them live](AGENTS.md#what-a-buildings-page-says) when someone opens a building, in their language.

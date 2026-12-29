@@ -423,6 +423,14 @@ A place stays claimed while its pull request is open, so one that stands still k
 
 `site/scripts/stale.mjs` does this once a day, while the repository variable `STALE` is `on`. Otherwise it only says in the log of its run what it would do, and `node site/scripts/stale.mjs` shows the same on your computer.
 
+## Reports of problems
+
+Anybody can report a mistake on the map, and claim a report by the rules in [fixing.md](fixing.md). Reports have the label `map-bug`.
+
+- **A fix is reviewed by its kind,** like any other pull request. "Three kinds of pull request" says which. Look at the spot in the report, before and after.
+- **Close a report** when it is fixed, a duplicate, or nobody can see the problem any more. Say which in a comment. A claim that ends never closes one.
+- **If a report names a private person,** take the name out right away, also from its earlier versions.
+
 ## Do each thing once
 
 Don't repeat what the command already did:

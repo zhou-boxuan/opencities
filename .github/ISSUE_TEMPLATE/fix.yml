@@ -1,11 +1,32 @@
 name: Something is wrong
-description: A wrong height, shape, name or business
+description: A mistake on the map, such as a wrong building, a road in the air or a tree in a river
+labels: [map-bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! One report for each problem, please. You don't have to fix it yourself. If you want to, [this guide](https://github.com/william-wei-zhu/opencities/blob/main/docs/fixing.md) has a prompt for your coding agent.
   - type: input
-    id: where
-    attributes: { label: Where is it?, description: "On opencities.dev, click the building and copy its link" }
+    id: place
+    attributes: { label: Which city or park?, description: "With its state or province, such as Boston, Massachusetts. Leave out the country" }
     validations: { required: true }
+  - type: input
+    id: link
+    attributes: { label: Link to the spot, description: "On opencities.dev, choose \"Roam around\", go there, look at the problem and press \"Explore with a friend\". That copies a link to where you stand. Do it in Public, because a link from Private lets people into your room. For a building, you can also click it and press \"Share\"" }
+    validations: { required: true }
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options: [Building, Road or bridge, Ground or water, Trees or street objects, Walking or flying, Something else]
+    validations: { required: true }
+  - type: input
+    id: thing
+    attributes: { label: Which thing exactly?, description: "Its name or map id if you know it, or where it is in the picture, such as \"the second house on the left\"" }
   - type: textarea
     id: what
-    attributes: { label: "What is wrong, and how do you know?", description: Include a link to an official or open source if you have one }
+    attributes: { label: What is wrong?, description: "What you see, and what should be there. You can drag a picture of our map into this box. Please add none from Google or another closed map" }
     validations: { required: true }
+  - type: textarea
+    id: source
+    attributes: { label: How do you know?, description: "A link to an official or open source, if you have one. \"I live there\" is fine too" }

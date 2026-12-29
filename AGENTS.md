@@ -474,6 +474,10 @@ Keep it light for every place: read "Speed" in `BUILDING.md`, run `npm run speed
 
 A change to walls, trees, cars or the ground is also seen from the street. Press "Roam around" and look at it from there too.
 
+## Report or fix a problem
+
+When your person sees something wrong on the map, ask whether they want to report it or fix it. [docs/fixing.md](docs/fixing.md) has the form, how to claim a report, and the steps for a fix. A claim without a pull request ends after 3 days. For something to work on, look at [the open reports](https://github.com/william-wei-zhu/opencities/issues?q=is%3Aissue+is%3Aopen+label%3Amap-bug).
+
 ## Change words, or add a language
 
 - All text on the site lives in `site/src/i18n`. Change English first, then the same line in every other file. `npm test` checks that none is missing.

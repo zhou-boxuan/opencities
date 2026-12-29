@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Fragment, useEffect, useState } from "react";
 import type { Picked } from "opencities/engine";
 import { nowIn, openNow, readHours } from "opencities/hours";
@@ -43,6 +44,7 @@ export const ContributePanel = ({ subject, places, onPick, still, tab, onTab }: 
       <Challenge places={places} /><MostWanted most={10} onPick={onPick} className="rounded-lg border border-line p-1.5" /><Claims claims={claims} />
       <p className="text-lg">{t("paste")}</p>
       <Copy label={t("copy.prompt")} text={contributePrompt(text, { missing: subject })} />
+      <p className="text-lg"><Link href="/fix" className="font-medium text-link underline">{t("fix")}</Link>: {t("fix.short")}</p>
     </>}
   </>;
 };

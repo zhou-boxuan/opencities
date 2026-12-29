@@ -4,7 +4,7 @@ import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { isGear, isRide, type Landmark, type PaintName, PAINTS, type View, type Way, WAYS } from "opencities/engine";
 import { type CityView, type Options, neighborsOf, type Region, regions, type ShopCard, type Shown } from "opencities/engine";
-import { fullName, type Listed } from "@/lib/brand";
+import { fullName, type Listed, SITE } from "@/lib/brand";
 import { markLink } from "@/lib/invite";
 import type { Report } from "@/lib/report";
 import { type Key, localeOf, unitsOf } from "@/lib/language";
@@ -214,7 +214,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
     view.mark(spot);
     // In the place's own name, because the maintainers read it.
     const place = fullName({ ...here, name: here.english ?? here.name, region: here.state ?? here.region });
-    setReporting({ place, link: markLink(`${location.origin}${location.pathname}`, { at: p.at, y: p.y, facing: p.yaw }, spot), spot: { at: spot.at, y: spot.y }, id: spot.id, name: spot.name });
+    setReporting({ place, link: markLink(`${SITE}${location.pathname}`, { at: p.at, y: p.y, facing: p.yaw }, spot), spot: { at: spot.at, y: spot.y }, id: spot.id, name: spot.name });
   };
   const say = (n: number) => { live.current?.say(n); setEmoji(false); area.current?.focus({ preventScroll: true }); };
   /** Puts the camera somewhere else. For a picture, whatever was open is closed. */

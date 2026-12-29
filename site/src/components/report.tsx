@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { SITE } from "@/lib/brand";
 import { fixPrompt, formLink, type Kind, KINDS, type Report } from "@/lib/report";
 import { useText } from "./text";
 
@@ -25,7 +26,8 @@ export function ReportCard({ found, onPhoto, onClose }: { found: Omit<Report, "k
         </div>
         {copied === "failed" && <textarea readOnly value={fixPrompt(report)} rows={6} onFocus={(e) => e.currentTarget.select()} className="mt-2 w-full rounded-lg border border-black/25 p-2 font-mono text-[13px]" />}
         <p className="mt-2 text-[14px] leading-snug text-black/70">{t("report.note")} <button onClick={onPhoto} className="font-medium text-[#0b5cad] underline">{t("report.photo")}</button></p>
-        <a href={report.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-11 items-center text-[14px] font-medium text-[#0b5cad] underline">{t("report.see")}</a>
+        <a href={report.link.replace(SITE, "")} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex min-h-11 items-center text-[14px] font-medium text-[#0b5cad] underline">{t("report.see")}</a>
+        <a href="/fix" target="_blank" className="ms-4 inline-flex min-h-11 items-center text-[14px] font-medium text-[#0b5cad] underline">{t("fix")}</a>
       </>}
     </section>
   );

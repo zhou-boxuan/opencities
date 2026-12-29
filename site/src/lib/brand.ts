@@ -15,6 +15,8 @@ export const PEOPLE = { values: { a: a.name, b: b.name, c: c.name, d: d.name }, 
 export const TAGLINE = "Build our cities in 3D, together.";
 export const SITE = "https://opencities.dev";
 export const REPO = "https://github.com/william-wei-zhu/opencities";
+/** Where reports of mistakes on the map go. A fork can set its own, to try the whole way without writing to the project. */
+export const REPORTS = process.env.NEXT_PUBLIC_REPORTS_REPO || REPO;
 /** Our own pages elsewhere, for the footer, link previews and posts. */
 export const X_NAME = "@Open_Cities";
 export const X_PAGE = "https://x.com/Open_Cities";
